@@ -1,0 +1,11 @@
+{
+  "archive": "ctp_publication_20261130.7z",
+  "sha256": "2becd08906f1a696bda74839028f70805f7da5daadb467de9774705d8a2f336a",
+  "bytes": 26988,
+  "format": "7z AES-256 with encrypted headers",
+  "files_restored_and_verified": 16,
+  "all_hashes_match": true,
+  "header_password_required": true,
+  "scope": "Publication audit supplement; restore to a separate empty folder",
+  "private_file_names_and_secret_values": "omitted; inventory is encrypted"
+}
