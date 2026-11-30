@@ -1,0 +1,10 @@
+{
+  "upstream": "https://github.com/openctp/openctp",
+  "commit": "1cc9b6a1fcd34398c9d7b2e0441fa2d484944acb",
+  "license": "BSD-3-Clause",
+  "files": {
+    "LICENSE": "b9e80a6f54b7b9168245f0b5e67b22fcb84f45dd0dd93f533ff0043c469c815b",
+    "thostmduserapi.i": "39c44cbabb7fb7989b6e55c713a86b7dc2a962af8dda06674e6a4b2007a26419",
+    "thosttraderapi.i": "fe876a9c5589347635f373b8b0cc8ead3477b8c98738567b496c7a4d4c48d3da"
+  }
+}

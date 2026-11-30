@@ -1,0 +1,19 @@
+{
+  "archive": "ctp_project_20261130.7z",
+  "sha256": "53b9fd5cf2033d13c9c24a2df7de964d1f3674c7f4417678b09e794c1cd32512",
+  "bytes": 58811903,
+  "format": "7z AES-256 with encrypted headers",
+  "files_restored_and_verified": 574,
+  "all_hashes_match": true,
+  "header_password_required": true,
+  "excluded_rebuildable_categories": [
+    "*.pyc",
+    ".git",
+    ".restore_check",
+    ".venv",
+    "__pycache__",
+    "backups",
+    "build"
+  ],
+  "secret_values_and_private_file_names": "omitted; file inventory is inside the encrypted archive"
+}

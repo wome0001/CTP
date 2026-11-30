@@ -1,0 +1,13 @@
+{
+  "environment": "simnow",
+  "broker_id": "",
+  "user_id": "",
+  "password": "",
+  "app_id": "",
+  "auth_code": "",
+  "td_front": "",
+  "md_front": "",
+  "user_product_info": "CTP-Python",
+  "sdk_production_mode": true,
+  "flow_root": "../runtime"
+}
