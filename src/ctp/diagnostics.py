@@ -21,6 +21,7 @@ STATE_HINTS = {
 }
 
 
+# 供界面或日志展示的分类提示；uncertain 表示业务状态需要进一步核对。
 @dataclass(frozen=True)
 class Notice:
     category: str
@@ -30,6 +31,7 @@ class Notice:
     uncertain: bool = False
 
 
+# 按回调和委托提交状态分类提示；撤单失败不能推断原单已终结。
 def callback_notice(name, data):
     """保留原始事件，额外生成可提示信息；撤单失败不代表原委托已结束。"""
     error = data.get("pRspInfo") or {}
@@ -60,6 +62,7 @@ def callback_notice(name, data):
     return None
 
 
+# 输出通用安全提示而非原始异常全文，减少凭据或账户字段泄露风险。
 def exception_hint(error):
     """命令行安全提示：不拼接原始异常内容，避免泄漏密码或账号字段。"""
     if getattr(error, "hint", None):

@@ -6,6 +6,7 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 
+# 不可变配置；环境标签与 SDK 正式/评测模式互相独立，敏感字段隐藏于 repr。
 @dataclass(frozen=True)
 class CtpConfig:
     environment: str
@@ -22,6 +23,7 @@ class CtpConfig:
     sdk_production_mode: bool = True
     flow_root: Path = Path("runtime")
 
+    # 连接前验证必填项、认证字段配对、编码字节容量和前置格式。
     def __post_init__(self):
         if self.environment not in ("simnow", "production"):
             raise ValueError("environment must be explicitly simnow or production")
@@ -44,11 +46,13 @@ class CtpConfig:
             if value.scheme != "tcp" or not value.hostname or not value.port:
                 raise ValueError(f"{name} must be tcp://host:port")
 
+    # 以环境和账户组合摘要隔离流水；摘要不是对流水内容的加密。
     @property
     def flow_directory(self):
         account = hashlib.sha256((self.broker_id + ":" + self.user_id).encode()).hexdigest()[:16]
         return Path(self.flow_root).resolve() / self.environment / account
 
+    # 读取本地配置并兼容旧中文键；相对流水根目录基于配置文件所在目录。
     @classmethod
     def load(cls, path, *, environment):
         path = Path(path).resolve()

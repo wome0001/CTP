@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from ctp import CtpConfig, CtpClient, CtpError, exception_hint
 
 
+# 解析 CLI/GUI 模式；CLI 明确环境和配置，业务请求仅在显式指定时提交。
 def main():
     parser = argparse.ArgumentParser(description="CTP: monitor by default; explicit --request sends the selected SDK command")
     parser.add_argument("--mode", choices=("cli", "gui"), default="cli")

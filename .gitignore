@@ -38,6 +38,8 @@
 /docs/*
 !/docs/CTP开发设计说明书.md
 !/docs/CTP操作说明手册.md
+!/docs/CTP需求规格说明书.md
+!/docs/CTP设计实现说明书.md
 !/docs/design.md
 !/docs/errors.md
 !/docs/execution_modes.md
@@ -49,5 +51,7 @@
 !/backups/*.7z
 !/backups/*.manifest.json
 !/backups/README.md
+/backups/ctp_project_20261204*.7z
+/backups/ctp_project_20261204*.manifest.json
 **/__pycache__/
 *.pyc

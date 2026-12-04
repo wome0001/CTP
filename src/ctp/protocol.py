@@ -10,6 +10,7 @@ import time
 from .diagnostics import LOCAL_RETURN_HINTS, STATE_HINTS, callback_notice
 
 
+# 底层状态或完整性异常的共同基类，提示文本不应泄露配置值。
 class CtpError(RuntimeError):
     def __init__(self, message):
         super().__init__(message)
@@ -18,6 +19,7 @@ class CtpError(RuntimeError):
 
 
 
+# 本地 SDK 以非零返回码拒绝请求；保留方法名与原始代码。
 class RequestRejected(CtpError):
     def __init__(self, method, code):
         self.method, self.code = method, code
@@ -26,6 +28,7 @@ class RequestRejected(CtpError):
 
 
 
+# 柜台响应包含错误时保留错误码和原始消息，调用方仍须核对业务状态。
 class ResponseError(CtpError):
     def __init__(self, code, message):
         self.code, self.message = code, message
@@ -34,6 +37,7 @@ class ResponseError(CtpError):
 
 
 
+# 回调快照；received_ns 是本机接收时间，不等同交易所行情时间。
 @dataclass(frozen=True)
 class Event:
     channel: str
@@ -48,6 +52,7 @@ class Event:
 
 
 
+# 保存一个请求的响应片段、结束信号和异常；交易结果通常来自异步事件。
 @dataclass
 class Request:
     method: str
@@ -59,6 +64,7 @@ class Request:
     expects_response: bool = True
     response_callback: str = ""
 
+    # 仅等待需要响应的请求直到末段；超时或断线不代表柜台未处理。
     def wait(self, timeout=10.0):
         """Wait for an OnRsp... bIsLast response, never for an exchange fill."""
         if not self.expects_response:
@@ -75,6 +81,7 @@ class Request:
 
 
 
+# 在原生回调内递归复制字段，避免 SDK 回收临时内存后引用失效。
 def copy_value(value):
     """Copy callback memory before returning to C++; retain every public field."""
     if value is None or isinstance(value, (str, bytes, bool, int, float)):
@@ -97,11 +104,13 @@ def copy_value(value):
                     field = None
                 result[name] = copy_value(field)
     if not result and not type(value).__name__.startswith("CThostFtdc"):
+        # 未识别类型不能静默转为空对象，否则上层可能误认为回报完整。
         raise TypeError("Unsupported CTP callback type: " + type(value).__name__)
     return result
 
 
 
+# 根据 SDK SPI 声明动态生成转发函数，升级时无需人工逐项添加回调。
 def make_spi(base, channel):
     """按完整 SDK 声明创建 SPI，升级版本不靠手工增补回调转发函数。"""
     methods = {}
@@ -110,6 +119,7 @@ def make_spi(base, channel):
             continue
         parameters = tuple(inspect.signature(getattr(base, name)).parameters)[1:]
 
+        # 默认参数固定每一轮的回调名和参数名，避免闭包引用循环的最终值。
         def callback(self, *args, _name=name, _parameters=parameters):
             channel.on_callback(_name, dict(zip(_parameters, args)))
 

@@ -59,7 +59,7 @@ python -m pip install -r requirements-gui.txt
 python run.py --mode gui
 ```
 
-未指定 `--request` 时只连接与监视。显式的 `--request Req... --channel td|md --fields fields.json` 会发送所选SDK请求；交易业务结果须读取异步回报，不以返回0判定成交。界面不是完整交易终端。
+未指定 `--request` 时只连接与监视。显式的 `--request Req... --channel td|md --fields fields.json` 会发送所选SDK请求；交易业务结果须读取异步回报，不以返回0判定成交。图形界面提供行情订阅、限价开平仓、委托查询、成交查询及撤单；交易结果以柜台回报为准。新界面尚未进行真实柜台联测。
 
 ## 文档与恢复
 

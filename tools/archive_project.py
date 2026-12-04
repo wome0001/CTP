@@ -16,6 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 EXCLUDED = {".git", ".venv", "build", "backups", ".restore_check", "_backup_manifest.json"}
 
 
+# 仅在内存读取单行口令，兼容带 BOM 的文件；不得输出或写入归档清单。
 def password_from(path):
     raw = Path(path).read_bytes()
     encoding = "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else "utf-8-sig"
@@ -25,6 +26,7 @@ def password_from(path):
     return password
 
 
+# 分块计算 SHA-256，避免大文件整体进入内存。
 def digest(path):
     value = hashlib.sha256()
     with path.open("rb") as stream:
@@ -33,6 +35,7 @@ def digest(path):
     return value.hexdigest()
 
 
+# 枚举需要归档的项目文件并记录哈希；发现链接时停止，防止越界或漏归档。
 def inventory():
     rows = []
     for path in sorted(ROOT.rglob("*")):
@@ -46,6 +49,7 @@ def inventory():
     return rows
 
 
+# 只向空目录恢复；校验成员路径及清单内每个文件的大小和哈希。
 def restore(archive, destination, password):
     destination = Path(destination).resolve()
     if destination.exists() and any(destination.iterdir()):
@@ -68,6 +72,7 @@ def restore(archive, destination, password):
     return len(rows)
 
 
+# 创建带加密文件名的归档，并执行解密恢复与输入哈希复核；失败不能视为可恢复。
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=("create", "restore"))

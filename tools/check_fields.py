@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 
+# 检查原生结构字段及编码行为；字段测试不等于对应柜台业务已验收。
 def main():
     (ROOT / "evidence").mkdir(parents=True, exist_ok=True)
     report = {"check_type": "execution_self_check", "scope": "All SDK structure setters/getters; no connection or business validation", "channels": {}}

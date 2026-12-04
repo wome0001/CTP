@@ -14,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+# 从指定官方压缩包按平台选取 SDK，定制 SWIG 类型映射并构建独立 TD/MD 绑定。
 def main():
     windows = sys.platform == "win32"
     optimization = os.environ.get("CTP_BUILD_OPT", "1")
@@ -68,6 +69,7 @@ def main():
         if not source.is_file():
             source = ROOT / "references" / "openctp" / "ctpapi-python" / f"{module}.i"
         text = source.read_text(encoding="utf-8")
+        # 保留上游许可与类型映射来源；改用 Python 编解码器以减少额外运行依赖。
         # Reuse the BSD-licensed typemaps; use Python's GB18030 codec instead
         # of adding Boost as a build/runtime dependency.
         text = text.replace("#include <boost/locale.hpp>", "#include <cstring>")
@@ -80,6 +82,7 @@ def main():
             '                if (!$result) SWIG_fail;', text)
         if count != 1 or "boost::" in text:
             raise RuntimeError("Upstream codec patch no longer matches")
+        # 结算单可能分段并在字符边界拆开，先返回字节，由上层拼接后解码。
         output_map = r'''%typemap(out) char[ANY], char[] {
     size_t count = 0;
     while (count < $1_dim0 && $1[count] != '\0') ++count;

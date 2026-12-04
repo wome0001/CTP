@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 
+# 对照当前 SDK 头文件检查绑定声明与字段；结果只适用于本次输入和版本。
 def main():
     (ROOT / "evidence").mkdir(parents=True, exist_ok=True)
     report = {"check_type": "execution_self_check", "source": "user supplied SDK headers", "channels": {}}

@@ -2,6 +2,7 @@
 import os
 
 
+# 取得持久文件句柄上的非阻塞排他锁；持有句柄期间保护同一路径的 SDK 流水。
 def lock_flow_file(path):
     handle = path.open("a+b")
     try:

@@ -115,6 +115,97 @@ class GuiTests(unittest.TestCase):
         self.assertIn("撤单", text)
         self.assertNotIn("private-placeholder", text)
 
+    def test_market_tick_and_order_callback_are_displayed(self):
+        self.window.client = FakeClient(None)
+        self.window.client.events.put(Event("md", "OnRtnDepthMarketData", {"pDepthMarketData": {
+            "InstrumentID": "m2701", "LastPrice": 3210, "BidPrice1": 3209, "AskPrice1": 3211}}))
+        self.window.client.events.put(Event("td", "OnRtnOrder", {"pOrder": {
+            "InstrumentID": "m2701", "ExchangeID": "DCE", "OrderRef": "42", "FrontID": 1,
+            "SessionID": 2, "OrderStatus": "3", "OrderSysID": "123", "VolumeTotalOriginal": 1}}))
+        self.window._poll()
+        self.assertEqual(self.window.market_table.item(0, 0).text(), "m2701")
+        self.assertEqual(self.window.market_table.item(0, 2).text(), "3210")
+        self.assertEqual(self.window.orders_table.item(0, 8).text(), "未成交（可撤）")
+
+    def test_order_and_cancel_send_correct_fields_after_confirmation(self):
+        from types import SimpleNamespace
+        client = FakeClient(None)
+        client.config = SimpleNamespace(broker_id="broker", user_id="user")
+        client.td._lock = threading.RLock()
+        client.td.ready = threading.Event()
+        client.td.ready.set()
+        client.td.login = {"FrontID": 1, "SessionID": 2, "TradingDay": "20261201", "MaxOrderRef": "12"}
+        client.td.request = mock.Mock(return_value=mock.Mock(request_id=1))
+        self.window.client = client
+        self.window.trade_instrument.setText("m2701")
+        self.window.exchange.setCurrentText("DCE")
+        self.window.offset.setCurrentIndex(2)
+        with mock.patch.object(gui.QMessageBox, "question", return_value=gui.QMessageBox.StandardButton.Yes):
+            self.window._place_order()
+            self.wait_for(lambda: not self.window._busy)
+            args, kwargs = client.td.request.call_args
+            self.assertEqual(args[0], "ReqOrderInsert")
+            self.assertEqual(args[1]["CombOffsetFlag"], "3")
+            self.assertEqual(args[1]["Direction"], "0")
+            self.assertFalse(kwargs["expect_response"])
+            self.window._display_event(Event("td", "OnRtnOrder", {"pOrder": {
+                "InstrumentID": "m2701", "ExchangeID": "DCE", "OrderRef": args[1]["OrderRef"],
+                "FrontID": 1, "SessionID": 2, "OrderStatus": "3", "OrderSysID": "123"}}))
+            self.window.orders_table.selectRow(0)
+            self.window._cancel_order()
+            self.wait_for(lambda: not self.window._busy)
+            args, kwargs = client.td.request.call_args
+            self.assertEqual(args[0], "ReqOrderAction")
+            self.assertEqual(args[1]["OrderSysID"], "123")
+            self.assertFalse(kwargs["expect_response"])
+
+    def test_disconnect_removes_stale_cancel_targets(self):
+        self.window.client = FakeClient(None)
+        self.window._display_event(Event("td", "OnRtnOrder", {"pOrder": {"InstrumentID": "m2701", "OrderRef": "2"}}))
+        self.window._display_event(Event("td", "OnFrontDisconnected", {}))
+        self.assertEqual(self.window.orders_table.rowCount(), 0)
+        self.assertEqual(self.window._orders, {})
+
+    def test_cancel_requires_exchange_confirmed_order(self):
+        client = FakeClient(None)
+        client.td.request = mock.Mock()
+        self.window.client = client
+        self.window._display_event(Event("td", "OnRtnOrder", {"pOrder": {"InstrumentID": "m2701", "OrderRef": "2", "OrderStatus": "3"}}))
+        self.window.orders_table.selectRow(0)
+        self.window._cancel_order()
+        client.td.request.assert_not_called()
+
+    def test_stale_query_cannot_reopen_terminal_order(self):
+        self.window.client = FakeClient(None)
+        order = {"InstrumentID": "m2701", "ExchangeID": "DCE", "OrderRef": "2", "FrontID": 1,
+                 "SessionID": 2, "OrderStatus": "0", "VolumeTraded": 1, "OrderSysID": "123"}
+        self.window._display_event(Event("td", "OnRtnOrder", {"pOrder": order}))
+        self.window._display_event(Event("td", "OnRspQryOrder", {"pOrder": {**order, "OrderStatus": "3", "VolumeTraded": 0}}))
+        self.assertEqual(self.window.orders_table.item(0, 8).text(), "状态冲突，请核对")
+        self.window.orders_table.selectRow(0)
+        self.window._cancel_order()
+        self.assertEqual(self.window._orders[(1, 2, "2")]["OrderStatus"], "0")
+
+    def test_trade_query_deduplicates_and_disconnect_clears_market(self):
+        self.window.client = FakeClient(None)
+        trade = {"TradingDay": "20261201", "ExchangeID": "DCE", "TradeID": "123", "InstrumentID": "m2701"}
+        self.window._display_event(Event("td", "OnRtnTrade", {"pTrade": trade}))
+        self.window._display_event(Event("td", "OnRspQryTrade", {"pTrade": trade}))
+        self.assertEqual(self.window.trades_table.rowCount(), 1)
+        self.window._display_event(Event("md", "OnRtnDepthMarketData", {"pDepthMarketData": {"InstrumentID": "m2701", "ExchangeID": "DCE"}}))
+        self.window._select_market(0, 0)
+        self.assertEqual(self.window.exchange.currentText(), "DCE")
+        self.window._display_event(Event("md", "OnFrontDisconnected", {}))
+        self.assertEqual(self.window.market_table.rowCount(), 0)
+
+    def test_rejected_order_is_not_shown_as_canceled(self):
+        self.window.client = FakeClient(None)
+        self.window._display_event(Event("td", "OnRtnOrder", {"pOrder": {"InstrumentID": "m2701", "OrderRef": "5", "OrderStatus": "5", "OrderSubmitStatus": "4"}}))
+        self.assertEqual(self.window.orders_table.item(0, 8).text(), "报单被拒绝")
+        self.window.client.events.put(Event("td", "OnErrRtnOrderInsert", {"pInputOrder": {"InstrumentID": "m2701", "OrderRef": "5"}, "pRspInfo": {"ErrorID": 10}}))
+        self.window._poll()
+        self.assertIn("委托编号=5", self.window.log.toPlainText())
+
 
 if __name__ == "__main__":
     unittest.main()
